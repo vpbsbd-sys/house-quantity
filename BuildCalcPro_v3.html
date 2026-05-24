@@ -1,0 +1,648 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>BuildCalc Pro — AI Floor Plan Estimator</title>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700;800&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--bg:#0b0d12;--bg2:#13161f;--bg3:#191d28;--bg4:#1f2436;--bdr:rgba(255,255,255,0.08);--bdr2:rgba(255,255,255,0.15);--txt:#dde1ef;--mut:#6b7390;--dim:#38405a;--acc:#f47c0a;--acc2:#c96000;--glow:rgba(244,124,10,0.2);--grn:#25c584;--blu:#3d8ef0;--red:#ef4545;--ylw:#f4c00a;--pur:#9b59f5;--fh:'Barlow Condensed',sans-serif;--fb:'DM Sans',sans-serif;--fm:'JetBrains Mono',monospace;--r:12px;--rs:8px;--tr:0.18s ease}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{font-family:var(--fb);background:var(--bg);color:var(--txt);font-size:14px;line-height:1.55;overflow-x:hidden;min-height:100vh}
+.topbar{position:sticky;top:0;z-index:200;background:rgba(11,13,18,.97);backdrop-filter:blur(16px);border-bottom:1px solid var(--bdr);height:52px;display:flex;align-items:center;padding:0 14px;gap:10px}
+.tb-logo{width:32px;height:32px;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff;flex-shrink:0}
+.tb-title{font-family:var(--fh);font-size:19px;letter-spacing:1.5px;line-height:1}
+.tb-sub{font-size:8px;letter-spacing:2.5px;color:var(--acc);font-weight:600}
+.tb-ai{background:rgba(37,197,132,.12);border:1px solid rgba(37,197,132,.3);color:var(--grn);font-size:9px;font-weight:700;padding:3px 8px;border-radius:20px;letter-spacing:.8px;margin-left:auto}
+.tabs{display:flex;overflow-x:auto;scrollbar-width:none;background:var(--bg2);border-bottom:1px solid var(--bdr);padding:0 10px;position:sticky;top:52px;z-index:100}
+.tabs::-webkit-scrollbar{display:none}
+.tab{display:flex;align-items:center;gap:5px;padding:11px 13px;font-size:11.5px;font-weight:600;color:var(--mut);cursor:pointer;white-space:nowrap;border-bottom:2px solid transparent;transition:all var(--tr);background:none;border-top:none;border-left:none;border-right:none;font-family:var(--fb)}
+.tab:hover{color:var(--txt)}.tab.active{color:var(--acc);border-bottom-color:var(--acc)}.tab i{font-size:11px}
+.pg{display:none;padding:14px;animation:fup .22s ease}.pg.active{display:block}
+@keyframes fup{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.card{background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.card-hd{padding:11px 15px;border-bottom:1px solid var(--bdr);font-weight:600;font-size:12.5px;display:flex;align-items:center;gap:7px}
+.card-hd i{color:var(--acc);font-size:12px}.card-bd{padding:15px}
+.upload-zone{border:2px dashed var(--bdr2);border-radius:var(--r);min-height:190px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;transition:all var(--tr);background:rgba(255,255,255,0.02);position:relative;overflow:hidden}
+.upload-zone:hover,.upload-zone.drag{border-color:var(--acc);background:rgba(244,124,10,.05)}
+.upload-zone.loaded{border-style:solid;border-color:var(--grn)}
+.uz-inner{text-align:center;padding:24px 16px;pointer-events:none;display:flex;flex-direction:column;align-items:center;gap:8px}
+.uz-icon{font-size:36px;color:var(--dim);transition:color var(--tr)}
+.upload-zone:hover .uz-icon{color:var(--acc)}.upload-zone.loaded .uz-icon{color:var(--grn)}
+.uz-title{font-weight:700;font-size:15px;color:var(--txt)}.uz-sub{font-size:12px;color:var(--mut)}
+.fmt-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center}
+.fmt{background:var(--bg3);border:1px solid var(--bdr);color:var(--mut);font-size:9px;font-weight:700;padding:3px 7px;border-radius:4px}
+.preview-img{width:100%;max-height:260px;object-fit:contain;border-radius:var(--rs);display:block}
+.btn{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:var(--rs);font-family:var(--fb);font-size:13px;font-weight:600;cursor:pointer;border:none;transition:all var(--tr)}
+.btn-acc{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;box-shadow:0 4px 18px var(--glow);width:100%;justify-content:center}
+.btn-acc:hover{filter:brightness(1.1);transform:translateY(-1px)}.btn-acc:active{transform:translateY(0)}
+.btn-acc:disabled{opacity:.4;cursor:not-allowed;transform:none;filter:none}
+.btn-out{background:transparent;border:1px solid var(--bdr);color:var(--txt)}
+.btn-out:hover{border-color:var(--acc);color:var(--acc)}.btn-sm{padding:7px 12px;font-size:12px}
+.btn-grn{background:linear-gradient(135deg,var(--grn),#1aa870);color:#fff;width:100%;justify-content:center;box-shadow:0 4px 14px rgba(37,197,132,.25)}
+.btn-grn:hover{filter:brightness(1.1);transform:translateY(-1px)}.btn-grn:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.fg{margin-bottom:12px}
+.lbl{font-size:10px;font-weight:700;letter-spacing:.8px;color:var(--mut);text-transform:uppercase;margin-bottom:5px;display:block}
+.inp{width:100%;background:rgba(255,255,255,0.05);border:1px solid rgba(255,255,255,0.1);border-radius:var(--rs);color:var(--txt);padding:9px 11px;font-family:var(--fb);font-size:13.5px;outline:none;transition:border-color var(--tr);-webkit-appearance:none;appearance:none}
+.inp:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
+select.inp{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10' viewBox='0 0 10 10'%3E%3Cpath fill='%23888' d='M5 7L0 2h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;padding-right:26px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ai-box{background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--r);padding:20px;text-align:center;margin-bottom:12px}
+.ai-spin{width:42px;height:42px;border:3px solid var(--bdr2);border-top-color:var(--acc);border-radius:50%;animation:spin .75s linear infinite;margin:0 auto 12px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.ai-steps{display:flex;flex-direction:column;gap:4px;margin-top:12px;text-align:left}
+.ai-step{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--mut);padding:3px 0}
+.ai-step.done{color:var(--grn)}.ai-step.act{color:var(--acc)}.ai-step i{font-size:11px;width:14px;flex-shrink:0}
+.det-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.det-it{background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px 8px;text-align:center}
+.dv{font-family:var(--fh);font-size:22px;color:var(--acc);letter-spacing:.5px;line-height:1}
+.dl{font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.4px;margin-top:3px}
+.sqft-display{background:var(--bg3);border:1px solid var(--acc);border-radius:var(--rs);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+.sqft-label{font-size:11px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.sqft-val{font-family:var(--fh);font-size:28px;color:var(--acc);letter-spacing:1px}
+.eq-table{width:100%;border-collapse:collapse}
+.eq-table th{background:var(--bg4);font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mut);padding:8px 10px;text-align:left;border-bottom:1px solid var(--bdr);white-space:nowrap}
+.eq-table td{padding:7px 10px;border-bottom:1px solid var(--bdr);font-size:12.5px;vertical-align:middle}
+.eq-table tr:last-child td{border-bottom:none}
+.eq-table tr:nth-child(even) td{background:rgba(255,255,255,0.013)}
+.eq-inp{background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.08);border-radius:5px;color:var(--txt);padding:5px 7px;font-family:var(--fm);font-size:12px;text-align:right;outline:none;width:88px;transition:border-color var(--tr)}
+.eq-inp:focus{border-color:var(--acc);box-shadow:0 0 0 2px var(--glow)}
+.eq-inp.rate-inp{border-color:rgba(244,192,10,.25);background:rgba(244,192,10,.04)}
+.eq-inp.rate-inp:focus{border-color:var(--ylw);box-shadow:0 0 0 2px rgba(244,192,10,.2)}
+.td-amt{font-family:var(--fm);font-size:12px;color:var(--acc);text-align:right;white-space:nowrap;font-weight:500}
+.grand{background:rgba(244,124,10,.12);border:1px solid var(--acc);border-radius:var(--r);padding:14px;display:flex;justify-content:space-between;align-items:center;margin-top:12px}
+.gl{font-family:var(--fh);font-size:17px;letter-spacing:1px}.ga{font-family:var(--fh);font-size:28px;letter-spacing:1px;color:var(--acc)}
+.sbar{background:var(--bg3);border:1px solid var(--bdr);border-left:4px solid var(--acc);border-radius:var(--r);padding:15px;margin-bottom:12px}
+.srow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sit .sl{font-size:10px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px}
+.sit .sv{font-family:var(--fh);font-size:19px;letter-spacing:.5px;margin-top:2px}
+.alert{display:flex;gap:9px;border-radius:var(--rs);padding:11px 13px;font-size:12.5px;margin-bottom:12px}
+.alert i{flex-shrink:0;margin-top:1px}
+.al-s{background:rgba(37,197,132,.08);border:1px solid rgba(37,197,132,.2)}.al-s i{color:var(--grn)}
+.al-i{background:rgba(61,142,240,.08);border:1px solid rgba(61,142,240,.2)}.al-i i{color:var(--blu)}
+.al-w{background:rgba(244,192,10,.08);border:1px solid rgba(244,192,10,.2)}.al-w i{color:var(--ylw)}
+.ch-wrap{position:relative;height:200px}
+.conf-bar{background:var(--bg4);border-radius:3px;height:5px;overflow:hidden;margin-top:4px}
+.conf-fill{height:100%;border-radius:3px;background:linear-gradient(90deg,var(--acc),var(--grn))}
+.section-toggle{background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--rs);padding:9px 13px;font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);display:flex;align-items:center;gap:7px;cursor:pointer;user-select:none;margin-bottom:2px}
+.section-toggle .tog{margin-left:auto;font-size:10px;transition:transform var(--tr)}
+.section-toggle.open .tog{transform:rotate(180deg)}
+.section-body{display:none;margin-bottom:8px}.section-body.open{display:block}
+.kpi{background:var(--bg2);border:1px solid var(--bdr);border-radius:var(--r);padding:13px 11px;position:relative;overflow:hidden}
+.kpi::before{content:'';position:absolute;top:0;left:0;right:0;height:2.5px}
+.kb::before{background:var(--blu)}.ko::before{background:var(--acc)}.kg::before{background:var(--grn)}.kp::before{background:var(--pur)}
+.kpi-ic{font-size:17px;margin-bottom:7px}.kb .kpi-ic{color:var(--blu)}.ko .kpi-ic{color:var(--acc)}.kg .kpi-ic{color:var(--grn)}.kp .kpi-ic{color:var(--pur)}
+.kv{font-family:var(--fh);font-size:20px;letter-spacing:.5px;color:var(--txt);line-height:1}.kl{font-size:9.5px;color:var(--mut);font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-top:3px}
+#toast{position:fixed;bottom:18px;left:12px;right:12px;background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--rs);padding:11px 15px;font-size:13px;z-index:9999;display:none;align-items:center;gap:9px;box-shadow:0 8px 28px rgba(0,0,0,.65)}
+#toast.show{display:flex}#toast.ts{border-left:3px solid var(--grn)}#toast.te{border-left:3px solid var(--red)}#toast.ti{border-left:3px solid var(--blu)}
+::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--bg4);border-radius:3px}
+.tag{background:var(--bg3);border:1px solid var(--bdr);border-radius:6px;padding:4px 9px;font-size:11px;color:var(--mut);display:inline-flex;align-items:center;gap:5px}
+.tag i{color:var(--acc);font-size:11px}
+.mono{font-family:var(--fm)}
+@media print{.topbar,.tabs,.no-print{display:none!important}body{background:#fff;color:#000}.pg{display:block!important}.card{border:1px solid #ccc}}
+</style>
+</head>
+<body>
+<nav class="topbar">
+  <div class="tb-logo"><i class="fa-solid fa-building-columns"></i></div>
+  <div><div class="tb-title">BuildCalc Pro</div><div class="tb-sub">AI FLOOR PLAN ESTIMATOR</div></div>
+  <span class="tb-ai">AI POWERED</span>
+</nav>
+<div class="tabs">
+  <button class="tab active" data-tab="upload"><i class="fa-solid fa-file-image"></i>Upload Plan</button>
+  <button class="tab" data-tab="edit"><i class="fa-solid fa-pen-to-square"></i>Edit Qty &amp; Rates</button>
+  <button class="tab" data-tab="boq"><i class="fa-solid fa-list-check"></i>BOQ Report</button>
+  <button class="tab" data-tab="charts"><i class="fa-solid fa-chart-pie"></i>Charts</button>
+</div>
+
+<!-- TAB 1: UPLOAD -->
+<div id="tab-upload" class="pg active">
+  <div class="alert al-i">
+    <i class="fa-solid fa-circle-info"></i>
+    <span>Upload floor plan → AI reads rooms, doors, windows, area → quantities auto-fill → you can edit every single quantity and rate → BOQ generated instantly.</span>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="fa-solid fa-cloud-arrow-up"></i>Floor Plan Image</div>
+    <div class="card-bd" style="padding:12px">
+      <div class="upload-zone" id="dropZone">
+        <div class="uz-inner" id="uzInner">
+          <i class="fa-solid fa-file-image uz-icon"></i>
+          <div class="uz-title">Tap to upload your floor plan</div>
+          <div class="uz-sub">JPG / PNG / PDF screenshot / AutoCAD / Hand sketch</div>
+          <div class="fmt-row"><span class="fmt">JPG</span><span class="fmt">PNG</span><span class="fmt">PDF screenshot</span><span class="fmt">AutoCAD</span><span class="fmt">Sketch</span></div>
+        </div>
+        <img id="prevImg" class="preview-img" style="display:none" alt="Floor plan">
+      </div>
+      <input type="file" id="fileInput" accept="image/*" style="display:none">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px">
+        <button class="btn btn-out btn-sm" id="btnCamera"><i class="fa-solid fa-camera"></i>Camera</button>
+        <button class="btn btn-out btn-sm" id="btnGallery"><i class="fa-solid fa-images"></i>Gallery</button>
+      </div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-hd"><i class="fa-solid fa-folder"></i>Project Details</div>
+    <div class="card-bd">
+      <div class="fg"><label class="lbl">Project Name</label><input type="text" id="projName" class="inp" placeholder="e.g. Sharma Residence, Pune"></div>
+      <div class="row2">
+        <div class="fg"><label class="lbl">No. of Floors</label>
+          <select id="nFloors" class="inp"><option value="1">Ground only</option><option value="2" selected>G+1 (2 floors)</option><option value="3">G+2 (3 floors)</option><option value="4">G+3 (4 floors)</option></select></div>
+        <div class="fg"><label class="lbl">Specification</label>
+          <select id="specLevel" class="inp"><option value="economy">Economy</option><option value="standard" selected>Standard</option><option value="premium">Premium</option></select></div>
+      </div>
+      <div class="row2">
+        <div class="fg"><label class="lbl">Location</label><input type="text" id="projLoc" class="inp" value="Pune, Maharashtra"></div>
+        <div class="fg"><label class="lbl">Wall Height (ft)</label><input type="number" id="wallH" class="inp" value="10" min="8" max="14" inputmode="numeric"></div>
+      </div>
+    </div>
+  </div>
+  <button class="btn btn-grn" id="btnAnalyze" disabled>
+    <i class="fa-solid fa-wand-magic-sparkles"></i>Analyze Plan &amp; Auto-Calculate All Quantities
+  </button>
+  <div class="ai-box" id="aiBox" style="display:none;margin-top:12px">
+    <div class="ai-spin"></div>
+    <div style="font-family:var(--fh);font-size:16px;letter-spacing:.8px" id="aiTitle">Analyzing floor plan...</div>
+    <div style="font-size:11.5px;color:var(--mut);margin-top:3px" id="aiSub">Please wait</div>
+    <div class="ai-steps">
+      <div class="ai-step act" id="s1"><i class="fa-solid fa-circle-notch fa-spin"></i>Reading floor plan image</div>
+      <div class="ai-step" id="s2"><i class="fa-regular fa-circle"></i>Detecting rooms, doors, windows</div>
+      <div class="ai-step" id="s3"><i class="fa-regular fa-circle"></i>Calculating total sqft area</div>
+      <div class="ai-step" id="s4"><i class="fa-regular fa-circle"></i>Computing all 45+ material quantities</div>
+      <div class="ai-step" id="s5"><i class="fa-regular fa-circle"></i>Applying Maharashtra SSR 2024 rates</div>
+    </div>
+  </div>
+  <div id="analysisResult" style="display:none;margin-top:12px">
+    <div class="alert al-s"><i class="fa-solid fa-circle-check"></i><span id="aiNotes">Analysis complete!</span></div>
+    <div class="card">
+      <div class="card-hd"><i class="fa-solid fa-microscope"></i>Detected from Your Plan</div>
+      <div class="card-bd">
+        <div class="det-grid" id="detGrid"></div>
+        <div id="detTags" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+        <div>
+          <div style="font-size:10px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:3px">AI Detection Confidence</div>
+          <div class="conf-bar"><div class="conf-fill" id="confFill" style="width:0%"></div></div>
+          <div style="font-size:10px;color:var(--mut);margin-top:3px" id="confText"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-hd"><i class="fa-solid fa-ruler-combined"></i>Total Area — Verify &amp; Correct</div>
+      <div class="card-bd">
+        <div class="sqft-display">
+          <div>
+            <div class="sqft-label">Total Built-up Area (AI Detected)</div>
+            <div class="sqft-val" id="sqftDisplay">0 sqft</div>
+            <div style="font-size:10.5px;color:var(--mut);margin-top:2px" id="sqftSqm"></div>
+          </div>
+          <div style="text-align:right">
+            <div class="sqft-label" style="margin-bottom:5px">&#9998; Correct if wrong</div>
+            <div style="display:flex;align-items:center;gap:8px">
+              <input type="number" id="sqftEdit" class="eq-inp" style="width:100px;font-size:14px;padding:7px 10px" value="0" min="100" inputmode="numeric">
+              <button class="btn btn-sm btn-out" id="btnRecalc"><i class="fa-solid fa-rotate"></i>Recalc</button>
+            </div>
+          </div>
+        </div>
+        <div class="row2">
+          <div style="background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px">
+            <div style="font-size:9.5px;color:var(--mut);font-weight:700;text-transform:uppercase">Per Floor</div>
+            <div style="font-family:var(--fh);font-size:18px;margin-top:2px" id="sqftPerFloor">—</div>
+          </div>
+          <div style="background:var(--bg3);border:1px solid var(--bdr);border-radius:var(--rs);padding:10px">
+            <div style="font-size:9.5px;color:var(--mut);font-weight:700;text-transform:uppercase">Rate / sqft</div>
+            <div style="font-family:var(--fh);font-size:18px;margin-top:2px;color:var(--acc)" id="rateDisplay">—</div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="grand" style="margin-bottom:12px">
+      <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Estimated Grand Total</div>
+      <div class="gl">Materials + Labour + OH + GST</div></div>
+      <div class="ga" id="uploadGrand">&#8377;0</div>
+    </div>
+    <button class="btn btn-acc" onclick="goTab('edit')"><i class="fa-solid fa-pen-to-square"></i>Edit Quantities &amp; Rates &#8594;</button>
+  </div>
+</div>
+
+<!-- TAB 2: EDIT -->
+<div id="tab-edit" class="pg">
+  <div class="alert al-i no-print">
+    <i class="fa-solid fa-lightbulb"></i>
+    <span>Every <strong>Quantity</strong> and <strong>Rate</strong> is editable. Change any value — Grand Total updates live. Yellow = Rate field.</span>
+  </div>
+  <div class="grand" style="margin-bottom:12px">
+    <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:2px">Grand Total (Updates Live)</div>
+    <div class="gl">Material + Labour 18% + OH 12% + GST 12%</div></div>
+    <div class="ga" id="liveGrandTotal">&#8377;0</div>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">
+    <button class="btn btn-out btn-sm" onclick="resetRates()"><i class="fa-solid fa-rotate-left"></i>Reset to SSR Rates</button>
+    <button class="btn btn-out btn-sm" onclick="expandAll()"><i class="fa-solid fa-expand"></i>Expand All</button>
+  </div>
+  <div id="editSections"></div>
+  <button class="btn btn-acc" style="margin-bottom:16px" onclick="goTab('boq')"><i class="fa-solid fa-list-check"></i>Generate Full BOQ Report</button>
+</div>
+
+<!-- TAB 3: BOQ -->
+<div id="tab-boq" class="pg">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px" class="no-print">
+    <div style="font-family:var(--fh);font-size:20px;letter-spacing:1px">Bill of Quantities</div>
+    <div style="display:flex;gap:7px">
+      <button class="btn btn-out btn-sm" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i>CSV</button>
+      <button class="btn btn-out btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i>Print</button>
+    </div>
+  </div>
+  <div id="boqContent"><div style="text-align:center;padding:40px;color:var(--mut)"><i class="fa-solid fa-file-image" style="font-size:2.5rem;margin-bottom:12px;opacity:.2"></i><p>Upload and analyze a floor plan first</p><button class="btn btn-out btn-sm" style="margin-top:10px;display:inline-flex" onclick="goTab('upload')">Upload Plan &#8594;</button></div></div>
+</div>
+
+<!-- TAB 4: CHARTS -->
+<div id="tab-charts" class="pg">
+  <div id="chartsContent"><div style="text-align:center;padding:40px;color:var(--mut)"><i class="fa-solid fa-chart-pie" style="font-size:2.5rem;margin-bottom:12px;opacity:.2"></i><p>Charts appear after analysis</p></div></div>
+</div>
+
+<div id="toast"><span id="tIco"></span><span id="tMsg"></span></div>
+
+<script>
+const APP={b64:null,mime:'image/jpeg',detected:null,sqft:0,floors:2,wallH:10,spec:'standard',items:[],ci:{}};
+
+function getDefaultRates(){return{'Cement (OPC 53 Grade)':380,'River Sand':55,'Coarse Aggregate 20mm':45,'TMT Steel Fe500D':72,'Binding Wire':65,'Red Brick (1st Class)':9,'AAC Block':52,'Wall Plaster 12mm':18,'Ceiling Plaster':22,'Vitrified Tiles (600x600)':55,'Tile Adhesive':12,'Tile Grout':28,'Interior Emulsion':180,'Exterior Paint':220,'Primer':120,'Wall Putty':22,'Main Door (Teak)':25000,'Internal Flush Door':4500,'Door Frame (Teak)':3500,'Door Hardware Set':850,'Aluminium Window (4x4)':4500,'Float Glass 5mm':95,'MS Window Grill':180,'CPVC Pipe 3/4"':55,'CPVC Pipe 1/2"':38,'PVC Soil Pipe 4"':95,'PVC Waste Pipe 2"':55,'WC (EWC with Seat)':4500,'Wash Basin':2800,'Bathroom Fittings Set':3500,'Water Tank 1000L':4800,'Copper Wire 1.5sqmm':38,'Copper Wire 2.5sqmm':58,'Copper Wire 4sqmm':88,'PVC Conduit 25mm':35,'MCB 6A':120,'MCB 16A':145,'Distribution Board':1800,'Switch 6A':85,'Socket 6A':120,'Bitumen Membrane 4mm':55,'Crystalline WP Compound':180,'False Ceiling (Gypsum)':85,'POP Ceiling':45,'Earth Excavation (Machine)':280,'Backfilling':350,'Anti-Termite Treatment':12,'Shuttering':55,'Scaffolding':8};}
+
+function goTab(id){
+  document.querySelectorAll('.pg').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+id).classList.add('active');
+  document.querySelector('.tab[data-tab="'+id+'"]').classList.add('active');
+  window.scrollTo(0,0);
+  if(id==='boq')renderBOQ();
+  if(id==='charts')renderCharts();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>goTab(b.dataset.tab)));
+
+const dz=document.getElementById('dropZone'),fi=document.getElementById('fileInput');
+document.getElementById('btnCamera').addEventListener('click',()=>{fi.setAttribute('capture','environment');fi.click();});
+document.getElementById('btnGallery').addEventListener('click',()=>{fi.removeAttribute('capture');fi.click();});
+dz.addEventListener('click',()=>{if(!dz.classList.contains('loaded')){fi.removeAttribute('capture');fi.click();}});
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('drag');});
+dz.addEventListener('dragleave',()=>dz.classList.remove('drag'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('drag');if(e.dataTransfer.files[0])loadFile(e.dataTransfer.files[0]);});
+fi.addEventListener('change',()=>{if(fi.files[0])loadFile(fi.files[0]);});
+
+function loadFile(file){
+  const ok=['image/jpeg','image/png','image/webp','image/bmp','image/gif'];
+  if(!ok.includes(file.type)&&!file.name.match(/\.(jpe?g|png|webp|bmp|gif)$/i)){toast('Please use JPG or PNG image','e');return;}
+  const reader=new FileReader();
+  reader.onload=e=>{
+    APP.b64=e.target.result.split(',')[1];APP.mime=file.type||'image/jpeg';
+    const img=document.getElementById('prevImg');img.src=e.target.result;img.style.display='block';
+    document.getElementById('uzInner').style.display='none';
+    dz.classList.add('loaded');
+    document.getElementById('btnAnalyze').disabled=false;
+    toast('Plan loaded! Tap Analyze.','s');
+  };
+  reader.readAsDataURL(file);
+}
+
+function setStep(n){
+  for(let i=1;i<=5;i++){
+    const el=document.getElementById('s'+i);
+    if(i<n){el.className='ai-step done';el.querySelector('i').className='fa-solid fa-circle-check';}
+    else if(i===n){el.className='ai-step act';el.querySelector('i').className='fa-solid fa-circle-notch fa-spin';}
+    else{el.className='ai-step';el.querySelector('i').className='fa-regular fa-circle';}
+  }
+}
+
+document.getElementById('btnAnalyze').addEventListener('click',doAnalyze);
+document.getElementById('btnRecalc').addEventListener('click',()=>{
+  const v=parseInt(document.getElementById('sqftEdit').value)||APP.sqft;
+  APP.sqft=v;buildItems();updateSqftUI();renderEditSections();
+  toast('Recalculated for '+v.toLocaleString('en-IN')+' sqft!','s');
+});
+
+async function doAnalyze(){
+  if(!APP.b64){toast('Upload a floor plan first','e');return;}
+  APP.floors=parseInt(document.getElementById('nFloors').value);
+  APP.spec=document.getElementById('specLevel').value;
+  APP.wallH=parseFloat(document.getElementById('wallH').value)||10;
+  const btn=document.getElementById('btnAnalyze');
+  btn.disabled=true;btn.innerHTML='<i class="fa-solid fa-spinner fa-spin"></i> Analyzing...';
+  document.getElementById('aiBox').style.display='block';
+  document.getElementById('analysisResult').style.display='none';
+  try{
+    setStep(1);
+    document.getElementById('aiTitle').textContent='Reading your floor plan...';
+    document.getElementById('aiSub').textContent='Claude AI is analyzing the image';
+    const prompt=`You are an expert Indian construction estimator. Analyze this floor plan image carefully and respond ONLY with valid JSON (no markdown):
+{"total_area_sqft":<total ALL floors sqft - check dimension labels, scale bar, room area labels. If sqm multiply by 10.764>,"area_per_floor_sqft":<one floor sqft>,"floors_in_drawing":<floors shown>,"rooms":{"bedroom":<n>,"bathroom":<n>,"toilet":<n>,"kitchen":<n>,"living":<n>,"dining":<n>,"study":<n>,"garage":<n>,"balcony":<n>,"staircase":<n>,"store":<n>,"laundry":<n>},"openings":{"main_door":<n>,"internal_door":<n>,"window":<n>,"french_door":<n>},"walls":{"external_perimeter_ft":<est ft>,"internal_wall_length_ft":<est ft>},"room_labels":["<room name>"],"notable_features":["<feature>"],"analysis_notes":"<1-2 sentence description>","detected_scale":"<scale or Not visible>","building_style":"<residential/commercial>","confidence":<0.0-1.0>}
+Rules: always give numbers never null. Typical Indian 2BHK=900-1200sqft 3BHK=1200-1600sqft 4BHK=1600-2200sqft. Count every door and window visible.`;
+    await sleep(400);setStep(2);
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1500,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:APP.mime,data:APP.b64}},{type:'text',text:prompt}]}]})});
+    if(!resp.ok){const err=await resp.json().catch(()=>({}));throw new Error(err.error?.message||'API error '+resp.status);}
+    const apiData=await resp.json();
+    const raw=apiData.content.map(c=>c.text||'').join('');
+    await sleep(300);setStep(3);document.getElementById('aiTitle').textContent='Measuring area...';
+    let det;
+    try{const m=raw.match(/\{[\s\S]*\}/);det=JSON.parse(m?m[0]:raw);}
+    catch(e){throw new Error('Could not parse AI response. Try a clearer image.');}
+    APP.detected=det;
+    let sq=parseFloat(det.total_area_sqft)||0;
+    if(!sq)sq=(parseFloat(det.area_per_floor_sqft)||1000)*APP.floors;
+    if(sq<100)sq=sq*10.764;
+    APP.sqft=Math.round(sq);
+    await sleep(400);setStep(4);document.getElementById('aiTitle').textContent='Computing quantities...';
+    buildItems();
+    await sleep(300);setStep(5);document.getElementById('aiTitle').textContent='Applying rates...';await sleep(200);
+    renderDetected(det);renderEditSections();
+    document.getElementById('aiBox').style.display='none';
+    document.getElementById('analysisResult').style.display='block';
+    updateSqftUI();
+    toast('Done! '+Math.round((det.confidence||0.82)*100)+'% confidence','s');
+  }catch(err){
+    document.getElementById('aiBox').style.display='none';
+    console.error(err);
+    fallback(err.message);
+  }finally{
+    btn.disabled=false;
+    btn.innerHTML='<i class="fa-solid fa-wand-magic-sparkles"></i>Analyze Plan &amp; Auto-Calculate All Quantities';
+  }
+}
+
+function sleep(ms){return new Promise(r=>setTimeout(r,ms));}
+
+function fallback(msg){
+  const isNet=msg.includes('fetch')||msg.includes('CORS')||msg.includes('Network');
+  document.getElementById('aiNotes').textContent=(isNet?'API connection failed. Using manual mode — edit the area below.':'AI error: '+msg+' — Manual mode active.');
+  APP.detected={total_area_sqft:1200,rooms:{bedroom:2,bathroom:2,kitchen:1,living:1,balcony:1,garage:1},openings:{main_door:1,internal_door:7,window:8},walls:{},room_labels:['Bedroom 1','Bedroom 2','Kitchen','Living Room','Bathroom','Garage'],notable_features:[],analysis_notes:'Manual mode — please enter actual area and tap Recalc.',confidence:0};
+  APP.sqft=1200;buildItems();renderDetected(APP.detected);renderEditSections();
+  document.getElementById('analysisResult').style.display='block';updateSqftUI();
+}
+
+function renderDetected(det){
+  const r=det.rooms||{},op=det.openings||{};
+  const baths=(r.bathroom||0)+(r.toilet||0);
+  const doors=(op.main_door||0)+(op.internal_door||0)+(op.french_door||0);
+  document.getElementById('detGrid').innerHTML=[
+    {v:APP.sqft.toLocaleString('en-IN'),l:'Total sqft'},
+    {v:r.bedroom||0,l:'Bedrooms'},
+    {v:baths,l:'Bathrooms'},
+    {v:doors,l:'Doors'},
+    {v:op.window||0,l:'Windows'},
+    {v:Math.round((det.confidence||0.8)*100)+'%',l:'Confidence'},
+  ].map(i=>`<div class="det-it"><div class="dv">${i.v}</div><div class="dl">${i.l}</div></div>`).join('');
+  const labels=[...(det.room_labels||[]),...(det.notable_features||[])].slice(0,12);
+  document.getElementById('detTags').innerHTML=labels.map(t=>`<span class="tag"><i class="fa-solid fa-check-circle"></i>${t}</span>`).join('');
+  document.getElementById('confFill').style.width=Math.round((det.confidence||0.8)*100)+'%';
+  document.getElementById('confText').textContent=Math.round((det.confidence||0.8)*100)+'% confidence · Scale: '+(det.detected_scale||'Auto-estimated')+' · '+(det.building_style||'Residential');
+  document.getElementById('aiNotes').textContent=det.analysis_notes||'Analysis complete.';
+}
+
+function updateSqftUI(){
+  const s=APP.sqft;
+  document.getElementById('sqftDisplay').textContent=s.toLocaleString('en-IN')+' sqft';
+  document.getElementById('sqftSqm').textContent=Math.round(s*0.0929).toLocaleString('en-IN')+' sqm';
+  document.getElementById('sqftEdit').value=s;
+  document.getElementById('sqftPerFloor').textContent=Math.round(s/APP.floors).toLocaleString('en-IN')+' sqft';
+  const gt=getGrandTotal();
+  document.getElementById('rateDisplay').textContent=s>0?fc(Math.round(gt/s)):'—';
+  document.getElementById('uploadGrand').textContent=fc(gt);
+}
+
+function buildItems(){
+  const A=Math.round(APP.sqft/APP.floors),F=APP.floors,H=APP.wallH,TA=APP.sqft,sqm=A*0.0929;
+  const SM={economy:.85,standard:1.0,premium:1.25}[APP.spec]||1;
+  const DR=getDefaultRates();
+  const det=APP.detected||{},r=det.rooms||{},op=det.openings||{};
+  const beds=Math.max(r.bedroom||2,1)*F,baths=Math.max((r.bathroom||0)+(r.toilet||0),1)*F;
+  const kits=Math.max(r.kitchen||1,1)*F,bals=(r.balcony||1)*F,halls=Math.max(r.living||1,1)*F;
+  const md=Math.max(op.main_door||1,1),id2=op.internal_door||(beds+baths+kits+bals),wins=op.window||(beds*2+halls+kits);
+  const td=md+id2;
+  const ep=det.walls?.external_perimeter_ft||Math.sqrt(A)*4*.9,iw=det.walls?.internal_wall_length_ft||(A/150)*12;
+  const wa=(ep+iw)*H*F*.85;
+  const fv=sqm*F*.15*1.2,sv=sqm*F*.125,cv=(A/100)*F*.23*.23*(H*.3048),bv=sqm*F*.05,rv=sv+cv+bv;
+  const wp=wa*2,cp=TA*1.05;
+  function rn(n,d=1){return parseFloat((+n).toFixed(d));}
+  function ir(n){return Math.round(n);}
+  const its=[];
+  function add(cat,name,qty,unit){const rate=parseFloat(((DR[name]||0)*SM).toFixed(2));its.push({cat,name,qty:rn(qty,2),unit,rate,defRate:rate});}
+  add('Concrete & RCC','Cement (OPC 53 Grade)',rn(fv*4.4+rv*8,1),'bags');
+  add('Concrete & RCC','River Sand',rn((fv*.44+rv*.44)*35.31,1),'cft');
+  add('Concrete & RCC','Coarse Aggregate 20mm',rn((fv*.88+rv*.88)*35.31,1),'cft');
+  add('Concrete & RCC','TMT Steel Fe500D',rn(sv*80+(cv+bv)*100,1),'kg');
+  add('Concrete & RCC','Binding Wire',rn((sv*80+(cv+bv)*100)*.01,1),'kg');
+  add('Masonry','Red Brick (1st Class)',ir(wa*10),'nos');
+  add('Masonry','AAC Block',ir(wa*10/8),'nos');
+  add('Masonry','Cement (OPC 53 Grade)',rn(wa*.25,1),'bags');
+  add('Masonry','River Sand',rn(wa*.5,1),'cft');
+  add('Plastering','Wall Plaster 12mm',rn(wp,1),'sqft');
+  add('Plastering','Ceiling Plaster',rn(cp,1),'sqft');
+  add('Plastering','River Sand',rn((wp+cp)*.25,1),'cft');
+  add('Plastering','Cement (OPC 53 Grade)',rn((wp+cp)*.09,1),'bags');
+  add('Flooring','Vitrified Tiles (600x600)',rn(TA*1.05,1),'sqft');
+  add('Flooring','Tile Adhesive',rn(TA*.42,1),'kg');
+  add('Flooring','Tile Grout',rn(TA*.3,1),'kg');
+  add('Painting','Wall Putty',rn((wp+cp)*.5,1),'kg');
+  add('Painting','Primer',rn((wp+cp)/120,1),'ltr');
+  add('Painting','Interior Emulsion',rn((wp+cp)/100,1),'ltr');
+  add('Painting','Exterior Paint',rn(((wp+cp)*.3)/80,1),'ltr');
+  add('Doors & Windows','Main Door (Teak)',md,'nos');
+  add('Doors & Windows','Internal Flush Door',id2,'nos');
+  add('Doors & Windows','Door Frame (Teak)',td,'nos');
+  add('Doors & Windows','Door Hardware Set',td,'nos');
+  add('Doors & Windows','Aluminium Window (4x4)',wins,'nos');
+  add('Doors & Windows','Float Glass 5mm',ir(wins*16),'sqft');
+  add('Doors & Windows','MS Window Grill',ir(wins*12),'sqft');
+  add('Plumbing','CPVC Pipe 3/4"',ir(TA*.15),'rft');
+  add('Plumbing','CPVC Pipe 1/2"',ir(TA*.25),'rft');
+  add('Plumbing','PVC Soil Pipe 4"',ir(TA*.08),'rft');
+  add('Plumbing','PVC Waste Pipe 2"',ir(TA*.12),'rft');
+  add('Plumbing','WC (EWC with Seat)',baths,'nos');
+  add('Plumbing','Wash Basin',baths,'nos');
+  add('Plumbing','Bathroom Fittings Set',baths,'nos');
+  add('Plumbing','Water Tank 1000L',Math.ceil(TA/1000),'nos');
+  const lp=ir(TA/100*2),fp=ir(TA/100),sp=ir(TA/100*1.5),tp=lp+fp+sp;
+  add('Electrical','Copper Wire 1.5sqmm',ir(tp*4*1.15),'mtr');
+  add('Electrical','Copper Wire 2.5sqmm',ir(tp*2*1.15),'mtr');
+  add('Electrical','Copper Wire 4sqmm',ir(TA*.05),'mtr');
+  add('Electrical','PVC Conduit 25mm',ir(TA*.3),'mtr');
+  add('Electrical','MCB 6A',lp,'nos');
+  add('Electrical','MCB 16A',sp,'nos');
+  add('Electrical','Distribution Board',Math.ceil(TA/800),'nos');
+  add('Electrical','Switch 6A',tp,'nos');
+  add('Electrical','Socket 6A',sp,'nos');
+  const ba=baths*50;
+  add('Waterproofing','Bitumen Membrane 4mm',ir(A*1.1),'sqft');
+  add('Waterproofing','Crystalline WP Compound',rn((A*1.1+ba)*.5,1),'kg');
+  add('Ceiling','False Ceiling (Gypsum)',rn(TA*.6,1),'sqft');
+  add('Ceiling','POP Ceiling',rn(TA*.4,1),'sqft');
+  const ev=sqm*1.5*1.3;
+  add('Excavation','Earth Excavation (Machine)',rn(ev,2),'cum');
+  add('Excavation','Backfilling',rn(ev*.6,2),'cum');
+  add('Excavation','Anti-Termite Treatment',ir(A),'sqft');
+  add('Misc','Shuttering',rn(TA*.85,1),'sqft');
+  add('Misc','Scaffolding',rn(TA*1.2,1),'sqft');
+  APP.items=its;
+}
+
+function getAmt(item){return parseFloat((item.qty*item.rate).toFixed(2));}
+function getMC(){return APP.items.reduce((s,i)=>s+getAmt(i),0);}
+function getGrandTotal(){const mc=getMC(),lc=mc*.18,oh=(mc+lc)*.12,ct=(mc+lc+oh)*.05,gst=(mc+lc)*.12;return mc+lc+oh+ct+gst;}
+
+function renderEditSections(){
+  const cats={};APP.items.forEach((item,idx)=>{if(!cats[item.cat])cats[item.cat]=[];cats[item.cat].push({...item,idx});});
+  const ICONS={'Concrete & RCC':'fa-cube','Masonry':'fa-border-all','Plastering':'fa-paint-roller','Flooring':'fa-grip','Painting':'fa-fill-drip','Doors & Windows':'fa-door-open','Plumbing':'fa-faucet','Electrical':'fa-bolt','Waterproofing':'fa-droplet','Ceiling':'fa-chevron-up','Excavation':'fa-tractor','Misc':'fa-toolbox'};
+  const COLS={'Concrete & RCC':'#f47c0a','Masonry':'#e05c00','Plastering':'#3d8ef0','Flooring':'#25c584','Painting':'#9b59f5','Doors & Windows':'#f4c00a','Plumbing':'#06b6d4','Electrical':'#f4c00a','Waterproofing':'#3d8ef0','Ceiling':'#25c584','Excavation':'#9b59f5','Misc':'#6b7390'};
+  let html='';
+  Object.entries(cats).forEach(([cat,items],ci)=>{
+    const ct=items.reduce((s,i)=>s+getAmt(i),0);
+    const ic=ICONS[cat]||'fa-box',col=COLS[cat]||'#6b7390';
+    const open=ci<2;
+    html+=`<div class="section-toggle ${open?'open':''}" onclick="toggleSec(this)">
+      <i class="fa-solid ${ic}" style="color:${col};width:16px"></i><span>${cat}</span>
+      <span style="margin-left:auto;font-family:var(--fm);font-size:10.5px;color:var(--acc);font-weight:700;margin-right:8px" id="ct-${cat.replace(/[^a-z0-9]/gi,'')}">${fc(ct)}</span>
+      <i class="fa-solid fa-chevron-down tog"></i>
+    </div>
+    <div class="section-body ${open?'open':''}">
+      <div class="card" style="border-radius:0 0 var(--rs) var(--rs);margin-bottom:0">
+        <table class="eq-table">
+          <thead><tr>
+            <th>Material / Item</th>
+            <th style="text-align:center">Unit</th>
+            <th style="text-align:right">Qty <span style="color:var(--acc);font-size:8px">&#9998;</span></th>
+            <th style="text-align:right">Rate &#8377; <span style="color:var(--ylw);font-size:8px">&#9998;</span></th>
+            <th style="text-align:right">Amount</th>
+          </tr></thead>
+          <tbody>
+          ${items.map(item=>`<tr>
+            <td style="color:var(--txt);font-weight:500;font-size:12.5px">${item.name}</td>
+            <td style="color:var(--mut);font-size:11px;text-align:center">${item.unit}</td>
+            <td style="text-align:right"><input type="number" class="eq-inp" value="${item.qty}" min="0" step="0.1" inputmode="decimal" data-idx="${item.idx}" data-field="qty" onchange="upd(this)" oninput="upd(this)"></td>
+            <td style="text-align:right"><input type="number" class="eq-inp rate-inp" value="${item.rate}" min="0" step="0.5" inputmode="decimal" data-idx="${item.idx}" data-field="rate" onchange="upd(this)" oninput="upd(this)"></td>
+            <td class="td-amt" id="a-${item.idx}">${fc(getAmt(item))}</td>
+          </tr>`).join('')}
+          </tbody>
+        </table>
+      </div>
+    </div>`;
+  });
+  document.getElementById('editSections').innerHTML=html;
+  updateLiveTotal();
+}
+
+function toggleSec(el){el.classList.toggle('open');el.nextElementSibling.classList.toggle('open');}
+function expandAll(){document.querySelectorAll('.section-toggle').forEach(el=>{el.classList.add('open');el.nextElementSibling.classList.add('open');});}
+
+function upd(input){
+  const idx=parseInt(input.dataset.idx),field=input.dataset.field,val=parseFloat(input.value)||0;
+  APP.items[idx][field]=val;
+  const el=document.getElementById('a-'+idx);if(el)el.textContent=fc(getAmt(APP.items[idx]));
+  const cat=APP.items[idx].cat,cid='ct-'+cat.replace(/[^a-z0-9]/gi,''),cel=document.getElementById(cid);
+  if(cel){const ct=APP.items.filter(i=>i.cat===cat).reduce((s,i)=>s+getAmt(i),0);cel.textContent=fc(ct);}
+  updateLiveTotal();
+}
+
+function updateLiveTotal(){
+  const gt=getGrandTotal();
+  document.getElementById('liveGrandTotal').textContent=fc(gt);
+  if(APP.sqft>0)document.getElementById('rateDisplay').textContent=fc(Math.round(gt/APP.sqft));
+  const ug=document.getElementById('uploadGrand');if(ug)ug.textContent=fc(gt);
+}
+
+function resetRates(){
+  const DR=getDefaultRates(),SM={economy:.85,standard:1.0,premium:1.25}[APP.spec]||1;
+  APP.items.forEach(item=>{item.rate=parseFloat(((DR[item.name]||item.rate)*SM).toFixed(2));});
+  renderEditSections();toast('Rates reset to Maharashtra SSR 2024','s');
+}
+
+function renderBOQ(){
+  if(!APP.items.length)return;
+  const mc=getMC(),lc=mc*.18,oh=(mc+lc)*.12,ct=(mc+lc+oh)*.05,gst=(mc+lc)*.12,gt=mc+lc+oh+ct+gst;
+  const cats={};APP.items.forEach(i=>{if(!cats[i.cat])cats[i.cat]=[];cats[i.cat].push(i);});
+  const pn=document.getElementById('projName').value||'Floor Plan Project';
+  const loc=document.getElementById('projLoc').value||'Maharashtra';
+  let html=`<div class="card" style="margin-bottom:12px"><div class="card-bd" style="padding:14px">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px;padding-bottom:12px;border-bottom:2px solid var(--acc)">
+      <div style="width:40px;height:40px;background:linear-gradient(135deg,var(--acc),var(--acc2));border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff;flex-shrink:0"><i class="fa-solid fa-building-columns"></i></div>
+      <div><div style="font-family:var(--fh);font-size:18px;letter-spacing:1px">BuildCalc Pro — AI Estimator</div><div style="font-size:10px;color:var(--mut)">Maharashtra PWD Style BOQ · SSR 2024 Rates</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;font-size:12px">
+      <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase">Project</div><div style="font-weight:600">${pn}</div></div>
+      <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase">Date</div><div style="font-weight:600">${new Date().toLocaleDateString('en-IN')}</div></div>
+      <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase">Location</div><div style="font-weight:600">${loc}</div></div>
+      <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase">Total Area</div><div style="font-weight:600">${APP.sqft.toLocaleString('en-IN')} sqft (${APP.floors} floors)</div></div>
+      <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase">Specification</div><div style="font-weight:600;text-transform:capitalize">${APP.spec}</div></div>
+      <div><div style="font-size:9px;color:var(--mut);font-weight:700;text-transform:uppercase">Rate / sqft</div><div style="font-weight:600;color:var(--acc)">${fc(Math.round(gt/APP.sqft))}</div></div>
+    </div>
+  </div></div>`;
+  Object.entries(cats).forEach(([cat,items])=>{
+    const ctotal=items.reduce((s,i)=>s+getAmt(i),0);
+    html+=`<div class="card" style="margin-bottom:10px">
+      <div style="background:var(--bg3);padding:6px 12px;font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--acc);border-bottom:1px solid var(--bdr);display:flex;justify-content:space-between"><span><i class="fa-solid fa-tag" style="margin-right:5px"></i>${cat}</span><span class="mono">${fc(ctotal)}</span></div>
+      <div style="display:grid;grid-template-columns:1fr 58px 66px 76px;gap:4px;padding:7px 12px;background:var(--bg4);font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;color:var(--mut)"><span>Description</span><span style="text-align:right">Qty</span><span style="text-align:right">Rate</span><span style="text-align:right">Amount</span></div>
+      ${items.map(item=>`<div style="display:grid;grid-template-columns:1fr 58px 66px 76px;gap:4px;padding:7px 12px;border-bottom:1px solid var(--bdr);font-size:11.5px;align-items:center">
+        <span>${item.name}</span>
+        <span style="font-family:var(--fm);text-align:right;font-size:11px;color:var(--acc)">${(+item.qty).toLocaleString('en-IN',{maximumFractionDigits:2})}<br><span style="font-size:8px;color:var(--dim)">${item.unit}</span></span>
+        <span style="font-family:var(--fm);text-align:right;font-size:10.5px;color:var(--mut)">${(+item.rate).toLocaleString('en-IN',{maximumFractionDigits:0})}</span>
+        <span style="font-family:var(--fm);text-align:right">${fc(getAmt(item))}</span>
+      </div>`).join('')}
+    </div>`;
+  });
+  html+=`<div class="card"><div class="card-hd"><i class="fa-solid fa-calculator"></i>Cost Summary</div><div class="card-bd">
+    ${[['A. Material Cost',mc],['B. Labour Charges (18%)',lc],['C. Contractor Overhead & Profit (12%)',oh],['D. Contingency (5%)',ct],['E. GST @ 12%',gst]].map(([l,v])=>`<div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--bdr);font-size:13px"><span>${l}</span><strong class="mono">${fc(v)}</strong></div>`).join('')}
+    <div class="grand" style="margin-top:12px"><div class="gl">GRAND TOTAL ESTIMATE</div><div class="ga">${fc(gt)}</div></div>
+    <div style="display:flex;justify-content:space-between;margin-top:10px;font-size:11.5px;color:var(--mut)"><span>Area: <strong style="color:var(--txt)">${APP.sqft.toLocaleString('en-IN')} sqft</strong></span><span>Rate: <strong style="color:var(--acc)">${fc(Math.round(gt/APP.sqft))}/sqft</strong></span></div>
+    <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--bdr);font-size:10px;color:var(--dim);line-height:1.7">* AI-analyzed floor plan. Maharashtra PWD SSR 2024, Pune. Estimate may vary ±15-20%.</div>
+  </div></div>`;
+  document.getElementById('boqContent').innerHTML=html;
+}
+
+function renderCharts(){
+  if(!APP.items.length)return;
+  const mc=getMC(),lc=mc*.18,oh=(mc+lc)*.12,ct=(mc+lc+oh)*.05,gst=(mc+lc)*.12,gt=mc+lc+oh+ct+gst;
+  const cats={};APP.items.forEach(i=>{cats[i.cat]=(cats[i.cat]||0)+getAmt(i);});
+  const gc='#6b7390',gcg='rgba(255,255,255,0.04)',bc='#13161f';
+  document.getElementById('chartsContent').innerHTML=`
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px">
+      <div class="kpi ko"><div class="kpi-ic"><i class="fa-solid fa-indian-rupee-sign"></i></div><div class="kv">${fc(gt)}</div><div class="kl">Grand Total</div></div>
+      <div class="kpi kg"><div class="kpi-ic"><i class="fa-solid fa-ruler-combined"></i></div><div class="kv">${fc(Math.round(gt/APP.sqft))}</div><div class="kl">Per sqft</div></div>
+      <div class="kpi kb"><div class="kpi-ic"><i class="fa-solid fa-building"></i></div><div class="kv">${APP.sqft.toLocaleString('en-IN')}</div><div class="kl">Total sqft</div></div>
+      <div class="kpi kp"><div class="kpi-ic"><i class="fa-solid fa-layer-group"></i></div><div class="kv">${APP.floors} floor${APP.floors>1?'s':''}</div><div class="kl">Floors</div></div>
+    </div>
+    <div class="card"><div class="card-hd"><i class="fa-solid fa-chart-pie"></i>Cost Distribution</div><div class="card-bd"><div class="ch-wrap"><canvas id="cPie"></canvas></div></div></div>
+    <div class="card"><div class="card-hd"><i class="fa-solid fa-chart-bar"></i>Category Breakdown</div><div class="card-bd"><div class="ch-wrap" style="height:260px"><canvas id="cBar"></canvas></div></div></div>
+    <div class="card"><div class="card-hd"><i class="fa-solid fa-list-ol"></i>Category Cost List</div><div class="card-bd" id="catList"></div></div>`;
+  setTimeout(()=>{
+    const pie=document.getElementById('cPie');
+    if(pie){if(APP.ci.pie)APP.ci.pie.destroy();APP.ci.pie=new Chart(pie,{type:'doughnut',data:{labels:['Materials','Labour','Overhead','Contingency','GST'],datasets:[{data:[mc,lc,oh,ct,gst],backgroundColor:['#f47c0a','#3d8ef0','#25c584','#9b59f5','#f4c00a'],borderWidth:2,borderColor:bc,hoverOffset:6}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{position:'bottom',labels:{color:gc,font:{size:10},padding:10,boxWidth:10}},tooltip:{callbacks:{label:c=>' '+fc(c.raw)}}},cutout:'60%'}});}
+    const bar=document.getElementById('cBar');
+    if(bar){if(APP.ci.bar)APP.ci.bar.destroy();const cn=Object.keys(cats),cc=['#f47c0a','#e05c00','#3d8ef0','#25c584','#9b59f5','#f4c00a','#06b6d4','#f47c0a','#3d8ef0','#25c584','#9b59f5','#6b7390'];
+    APP.ci.bar=new Chart(bar,{type:'bar',data:{labels:cn,datasets:[{label:'Rs',data:Object.values(cats),backgroundColor:cn.map((_,i)=>cc[i%cc.length]),borderRadius:5,borderSkipped:false}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:true,plugins:{legend:{display:false}},scales:{x:{grid:{color:gcg},ticks:{color:gc,font:{size:9},callback:v=>'Rs'+(v/1000).toFixed(0)+'K'}},y:{grid:{display:false},ticks:{color:gc,font:{size:9}}}}}});}
+    const max=Math.max(...Object.values(cats));
+    const cl=document.getElementById('catList');
+    if(cl)cl.innerHTML=Object.entries(cats).sort((a,b)=>b[1]-a[1]).map(([cat,amt])=>`<div style="display:flex;align-items:center;gap:10px;margin-bottom:9px;font-size:12px"><span style="width:130px;color:var(--mut);flex-shrink:0;font-size:11.5px">${cat}</span><div style="flex:1;background:var(--bg4);border-radius:3px;height:7px;overflow:hidden"><div style="height:100%;border-radius:3px;background:var(--acc);width:${(amt/max*100).toFixed(0)}%"></div></div><span style="font-family:var(--fm);font-size:11px;color:var(--acc);min-width:75px;text-align:right">${fc(amt)}</span></div>`).join('');
+  },80);
+}
+
+function exportCSV(){
+  if(!APP.items.length){toast('No data yet','e');return;}
+  const mc=getMC(),lc=mc*.18,oh=(mc+lc)*.12,ct=(mc+lc+oh)*.05,gst=(mc+lc)*.12,gt=mc+lc+oh+ct+gst;
+  const rows=[['#','Category','Item','Qty','Unit','Rate (Rs)','Amount (Rs)']];
+  APP.items.forEach((item,i)=>rows.push([i+1,item.cat,item.name,item.qty,item.unit,item.rate,getAmt(item).toFixed(0)]));
+  rows.push([],['-','COST SUMMARY']);
+  [['Material Cost',mc],['Labour 18%',lc],['Overhead 12%',oh],['Contingency 5%',ct],['GST 12%',gst],['GRAND TOTAL',gt]].forEach(([l,v])=>rows.push(['-',l,'','','','',Math.round(v)]));
+  const csv=rows.map(r=>r.map(v=>'"'+v+'"').join(',')).join('\n');
+  const a=document.createElement('a');a.href='data:text/csv;charset=utf-8,\uFEFF'+encodeURIComponent(csv);
+  a.download='BOQ_'+(document.getElementById('projName').value||'Project')+'_'+new Date().toISOString().slice(0,10)+'.csv';
+  a.click();toast('CSV exported!','s');
+}
+
+function fc(n){return '\u20B9'+Math.round(n).toLocaleString('en-IN');}
+
+function toast(msg,type='i'){
+  const el=document.getElementById('toast');
+  document.getElementById('tMsg').textContent=msg;
+  document.getElementById('tIco').textContent={s:'✅ ',e:'❌ ',i:'ℹ️ '}[type]||'';
+  el.className='show t'+type;clearTimeout(el._t);el._t=setTimeout(()=>{el.className='';},3200);
+}
+</script>
+</body>
+</html>
